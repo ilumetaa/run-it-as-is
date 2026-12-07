@@ -70,3 +70,5 @@ first: a type error can cause a misleading finding. When
 Lovable reports a `lint` build error, that is this script failing after your
 last edit. The rules belong to this project, so change one only when the user
 asks for a different standard.
+
+- `src/game/` is the user's imported SMASHDOWN game; keep its code as supplied (Oxlint skips it) because the user asked to run it unchanged.

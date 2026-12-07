@@ -1,4 +1,3 @@
-// @ts-nocheck
 /*
  * SMASHDOWN start menu: pixel textures.
  *
@@ -78,7 +77,7 @@ export function installPixelTextures(): void {
   const set = (name: string, value: string) => style.setProperty(name, value);
 
   // Ordered-dither screen door laid over the live 3D scene behind the menu.
-  set('--tx-dither', tile(4, 4, (x, y) => (BAYER4[y * 4 + x] < 6 ? [5, 6, 10, 150] : [0, 0, 0, 0])));
+  set('--tx-dither', tile(4, 4, (x, y) => ((BAYER4[y * 4 + x] ?? 99) < 6 ? [5, 6, 10, 150] : [0, 0, 0, 0])));
 
   // Worn yellow / black hazard stripes.
   const YEL = hex('#f2c230');
@@ -120,7 +119,7 @@ export function installPixelTextures(): void {
     tile(4, 3, (x, y) => (x === 0 && y === 1 ? [58, 64, 80, 255] : noisy(TRACK, x, y, 11, 0.1))),
   );
   const ARROW = ['#######', '.#####.', '..###..', '...#...'];
-  set('--tx-arrow', tile(7, 4, (x, y) => (ARROW[y][x] === '#' ? [255, 216, 74, 255] : [0, 0, 0, 0])));
+  set('--tx-arrow', tile(7, 4, (x, y) => (ARROW[y]?.[x] === '#' ? [255, 216, 74, 255] : [0, 0, 0, 0])));
 }
 
 /* ============================== material skins ============================== */
@@ -227,7 +226,7 @@ function paintMaterial(c: HTMLCanvasElement, m: Material): void {
       if (m.tnt) {
         const ix = x - inner;
         const iy = y - inner;
-        f *= STICK[ix % 7] * (0.93 + 0.14 * hash(Math.floor(ix / 7), 1, m.seed));
+        f *= (STICK[ix % 7] ?? 1) * (0.93 + 0.14 * hash(Math.floor(ix / 7), 1, m.seed));
         if (iy === 0) f *= 1.18; // rounded stick ends catch the light
         else if (iy === ih - 1) f *= 0.72;
       }
@@ -403,7 +402,7 @@ function renderLogo(cells: Uint8Array): LogoLayer {
           if (tx === 0) f *= 1.06;
           else if (tx === CELL - 1) f *= 0.9;
           if (tx === 0 && ty === 0) f = 1.24;
-          put(x, y, BANDS[r], f * (0.95 + 0.1 * hash(x, y, 31)), K_FACE);
+          put(x, y, BANDS[r] ?? BANDS[0]!, f * (0.95 + 0.1 * hash(x, y, 31)), K_FACE);
         }
       }
     }
@@ -417,7 +416,7 @@ function renderLogo(cells: Uint8Array): LogoLayer {
       const x = PAD_L + c * CELL + dx;
       const y = PAD_T + gr * CELL + dy;
       if (y >= LH || kind[y * LW + x] !== K_FACE) continue;
-      const band = BANDS[Math.min(ROWS - 1, Math.floor((y - PAD_T) / CELL))];
+      const band = BANDS[Math.min(ROWS - 1, Math.floor((y - PAD_T) / CELL))] ?? BANDS[0]!;
       put(x, y, band, 0.42, K_FACE);
       if (kind[y * LW + x + 1] === K_FACE) put(x + 1, y, band, 1.22, K_FACE);
     }
@@ -440,7 +439,7 @@ function renderLogo(cells: Uint8Array): LogoLayer {
       }
       const seam = (x - PAD_L) % CELL;
       const f = (seam === CELL - 1 ? 0.8 : seam === 0 ? 1.08 : 1) * (0.95 + 0.1 * hash(x, y, 32));
-      put(x, y, EXTRUDE[since - 1], f, K_SIDE);
+      put(x, y, EXTRUDE[since - 1] ?? EXTRUDE[0]!, f, K_SIDE);
     }
   }
 
@@ -484,7 +483,7 @@ function renderLogo(cells: Uint8Array): LogoLayer {
 function buildLogo(host: HTMLElement): void {
   const full = new Uint8Array(COLS * ROWS);
   [...LOGO_TEXT].forEach((ch, letter) => {
-    GLYPHS[ch].forEach((row, r) => {
+    GLYPHS[ch]?.forEach((row, r) => {
       for (let c = 0; c < GW; c++) if (row[c] === '#') full[r * COLS + colOf(letter, c)] = 1;
     });
   });
@@ -527,10 +526,10 @@ function buildLogo(host: HTMLElement): void {
         if (k !== K_FACE && (under === K_FACE || under === K_SIDE)) continue;
         const o = (y * cw + x) * 4;
         const s = i * 4;
-        out[o] = one.px[s];
-        out[o + 1] = one.px[s + 1];
-        out[o + 2] = one.px[s + 2];
-        out[o + 3] = one.px[s + 3];
+        out[o] = one.px[s] ?? 0;
+        out[o + 1] = one.px[s + 1] ?? 0;
+        out[o + 2] = one.px[s + 2] ?? 0;
+        out[o + 3] = one.px[s + 3] ?? 0;
       }
     }
     const chunk = makeCanvas(cw, ch);
@@ -590,7 +589,7 @@ function startTips(): void {
   const overlay = document.getElementById('overlay');
   let n = Math.floor(Math.random() * TIPS.length);
   const show = () => {
-    el.textContent = TIPS[n % TIPS.length];
+    el.textContent = TIPS[n % TIPS.length] ?? null;
     n++;
     el.classList.remove('tip-in');
     void el.offsetWidth; // restart the CSS animation
@@ -640,7 +639,7 @@ export function decorateMapButtons(): void {
   const syncHead = () => {
     const n = buttons.findIndex((b) => b.classList.contains('on'));
     if (n < 0) return;
-    if (title) title.textContent = buttons[n].title || '';
+    if (title) title.textContent = buttons[n]?.title || '';
     if (tag) tag.textContent = MAP_TAGS[n] ?? '';
     if (count) count.textContent = `${n + 1}/${buttons.length}`;
     icons.forEach((ic, i) => ic.classList.toggle('on', i === n));

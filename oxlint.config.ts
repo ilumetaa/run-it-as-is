@@ -123,6 +123,8 @@ export default {
     ".vinxi/**",
     ".oj-cache/**",
     "src/routeTree.gen.ts",
+    // Imported SMASHDOWN game, kept as the user supplied it.
+    "src/game/**",
     // Agent tooling folders are not app source.
     ".agent/**",
     ".agents/**",
